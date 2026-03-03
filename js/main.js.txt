@@ -1,0 +1,56 @@
+// ══════════════════════════════════════════════════
+// HUXI MAIN — Profielkeuze + opstart
+// ══════════════════════════════════════════════════
+
+var HUXI = {
+
+  profile: null, // null = keuze, "adult", "child"
+
+  init: function() {
+    this.showPicker();
+  },
+
+  selectProfile: function(p) {
+    this.profile = p;
+    if (p === "adult") {
+      Adult.init();
+    } else if (p === "child") {
+      Child.init();
+    } else {
+      this.showPicker();
+    }
+  },
+
+  showPicker: function() {
+    var C = D.C, K = D.K;
+    var el = document.getElementById("app");
+    el.innerHTML =
+      '<div class="picker">' +
+        '<div class="picker-inner">' +
+          '<div class="picker-logo">' +
+            '<span style="color:'+C.trunk+'">Hu</span><span style="color:'+C.coral+'">x</span><span style="color:'+C.trunk+'">i</span>' +
+          '</div>' +
+          '<div class="picker-sub">Adem. Rust. Herstel.</div>' +
+          '<div class="picker-title">Wie gaat oefenen?</div>' +
+          '<div class="picker-cards">' +
+            '<div class="p-card p-card--a" onclick="HUXI.selectProfile(\'adult\')">' +
+              '<div class="p-card-icon p-card-icon--a">🧘</div>' +
+              '<div class="p-card-name">Volwassene</div>' +
+              '<div class="p-card-desc">10 oefeningen · Trajecten<br>AI Coach · Inzichten</div>' +
+            '</div>' +
+            '<div class="p-card p-card--k" onclick="HUXI.selectProfile(\'child\')">' +
+              '<div class="p-card-icon p-card-icon--k">🎈</div>' +
+              '<div class="p-card-name">Kind</div>' +
+              '<div class="p-card-desc">7 oefeningen · Avatar<br>Badges · Punten</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+};
+
+// ═══ START DE APP ═══
+document.addEventListener("DOMContentLoaded", function() {
+  HUXI.init();
+});

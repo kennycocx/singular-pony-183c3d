@@ -1,0 +1,42 @@
+// ══════════════════════════════════════════════════
+// HUXI STORAGE — State management met localStorage
+// ══════════════════════════════════════════════════
+
+var Store = {
+
+  // Volwassen standaard state
+  adultDefaults: {
+    totalMin: 312,
+    streak: 14,
+    sessions: 52
+  },
+
+  // Kind standaard state
+  childDefaults: {
+    pts: 185,
+    streak: 7,
+    totalSessions: 23,
+    skin: "#FFDBB4",
+    owned: ["h_geen","h_band","c_basis","c_pj","p_geen","p_vogel","mv_stil","mv_zwaai"],
+    equip: {hat:"h_band",clothes:"c_basis",pet:"p_vogel",move:"mv_stil"}
+  },
+
+  load: function(key, defaults) {
+    try {
+      var saved = localStorage.getItem("huxi_" + key);
+      if (saved) return JSON.parse(saved);
+    } catch(e) {}
+    return JSON.parse(JSON.stringify(defaults));
+  },
+
+  save: function(key, data) {
+    try {
+      localStorage.setItem("huxi_" + key, JSON.stringify(data));
+    } catch(e) {}
+  },
+
+  loadAdult: function() { return this.load("adult", this.adultDefaults); },
+  saveAdult: function(s) { this.save("adult", s); },
+  loadChild: function() { return this.load("child", this.childDefaults); },
+  saveChild: function(s) { this.save("child", s); }
+};

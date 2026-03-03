@@ -1,0 +1,124 @@
+// ══════════════════════════════════════════════════
+// HUXI BREATHING ENGINE — Ademhalings-timer
+// ══════════════════════════════════════════════════
+
+var Breath = {
+
+  interval: null,
+  phase: 0,
+  timer: 0,
+  round: 1,
+  totalRounds: 3,
+  totalSec: 0,
+  paused: false,
+  done: false,
+  exercise: null,
+  chosenMin: 0,
+  onTick: null,
+  onDone: null,
+
+  // Bereken rondes
+  calcRounds: function(ex, min) {
+    var cycle = 0;
+    for (var i = 0; i < ex.dur.length; i++) cycle += ex.dur[i];
+    return Math.max(1, Math.round((min * 60) / cycle));
+  },
+
+  // Bereken punten (kind)
+  calcPointsKid: function(ex, min) {
+    var b = ex.pts;
+    if (min <= 1) return b;
+    if (min <= 2) return Math.round(b * 1.5);
+    if (min <= 3) return b * 2;
+    return b * 3;
+  },
+
+  // Start
+  start: function(exercise, minutes, onTick, onDone) {
+    this.stop();
+    this.exercise = exercise;
+    this.chosenMin = minutes;
+    this.totalRounds = this.calcRounds(exercise, minutes);
+    this.phase = 0;
+    this.timer = exercise.dur[0];
+    this.round = 1;
+    this.totalSec = 0;
+    this.paused = false;
+    this.done = false;
+    this.onTick = onTick;
+    this.onDone = onDone;
+    if (onTick) onTick();
+    this._run();
+  },
+
+  _run: function() {
+    var self = this;
+    this.interval = setInterval(function() {
+      self.timer--;
+      self.totalSec++;
+      if (self.timer <= 0) {
+        self.phase++;
+        if (self.phase >= self.exercise.ph.length) {
+          self.phase = 0;
+          self.round++;
+          if (self.round > self.totalRounds) {
+            clearInterval(self.interval);
+            self.done = true;
+            if (self.onDone) self.onDone();
+            return;
+          }
+        }
+        self.timer = self.exercise.dur[self.phase];
+      }
+      if (self.onTick) self.onTick();
+    }, 1000);
+  },
+
+  // Pauze / hervat
+  togglePause: function() {
+    if (this.paused) {
+      this.paused = false;
+      this._run();
+    } else {
+      this.paused = true;
+      if (this.interval) clearInterval(this.interval);
+    }
+  },
+
+  // Stop
+  stop: function() {
+    if (this.interval) clearInterval(this.interval);
+    this.interval = null;
+  },
+
+  // Helpers
+  getPhaseLabel: function() {
+    return this.exercise ? (this.exercise.ph[this.phase] || this.exercise.ph[0]) : "";
+  },
+
+  isInhale: function() {
+    var ph = this.getPhaseLabel();
+    return ph.indexOf("in") !== -1 || ph.indexOf("Stap") !== -1 || ph.indexOf("op") !== -1 || ph.indexOf("Snuif") !== -1 || ph.indexOf("Ruik") !== -1 || ph.indexOf("Omhoog") !== -1 || ph.indexOf("Tel") !== -1 || ph.indexOf("Golf komt") !== -1;
+  },
+
+  isExhale: function() {
+    var ph = this.getPhaseLabel();
+    return ph.indexOf("uit") !== -1 || ph.indexOf("Uit") !== -1 || ph.indexOf("leeg") !== -1 || ph.indexOf("Sss") !== -1 || ph.indexOf("Zuuucht") !== -1 || ph.indexOf("Blaas") !== -1 || ph.indexOf("Golf gaat") !== -1 || ph.indexOf("Omlaag") !== -1;
+  },
+
+  getScale: function() {
+    if (this.isInhale()) return 1.05;
+    if (this.isExhale()) return 0.72;
+    return 0.88;
+  },
+
+  getTransitionDuration: function() {
+    return this.exercise ? this.exercise.dur[this.phase] : 1;
+  },
+
+  formatTime: function() {
+    var m = String(Math.floor(this.totalSec / 60)).padStart(2, "0");
+    var s = String(this.totalSec % 60).padStart(2, "0");
+    return m + ":" + s;
+  }
+};

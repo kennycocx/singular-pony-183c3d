@@ -1,0 +1,545 @@
+// ══════════════════════════════════════════════════
+// HUXI ADULT APP — Alle volwassen schermen
+// ══════════════════════════════════════════════════
+
+var Adult = {
+
+  state: null,
+  tab: "home",
+  scr: "home",
+  selEx: null,
+  selTraj: null,
+  selLetter: null,
+  chosenMin: null,
+  chatMsgs: [{from:"ai",text:"Hoi! 👋 Ik ben je HUXI-assistent. Hoe kan ik helpen?"}],
+  earnedMin: 0,
+
+  init: function() {
+    this.state = Store.loadAdult();
+    this.render();
+  },
+
+  getLevel: function() {
+    var L = D.LEVELS, m = this.state.totalMin;
+    for (var i = L.length - 1; i >= 0; i--) { if (m >= L[i].min) return L[i]; }
+    return L[0];
+  },
+  getNextLevel: function() {
+    var L = D.LEVELS, cur = this.getLevel(), idx = L.indexOf(cur);
+    return idx < L.length - 1 ? L[idx + 1] : null;
+  },
+  getAff: function() { return D.AFF[new Date().getDate() % D.AFF.length]; },
+  consistency: function() { return Math.min(100, Math.round((this.state.streak / 30) * 100)); },
+
+  nav: function(s) {
+    Breath.stop();
+    this.scr = s;
+    if (["home","exercises","chat","trajectories","insights","profile"].indexOf(s) !== -1) this.tab = s;
+    this.render();
+  },
+
+  render: function() {
+    var C = D.C, lvl = this.getLevel();
+    var el = document.getElementById("app");
+    var hideTab = ["breathing","exDet","chooseTime","trajDet","letters","letterDet","parentDash"].indexOf(this.scr) !== -1;
+
+    var tabs = [
+      {id:"home",l:"Home",svg:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>'},
+      {id:"exercises",l:"Oefeningen",svg:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>'},
+      {id:"chat",l:"Coach",svg:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'},
+      {id:"insights",l:"Inzichten",svg:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>'},
+      {id:"profile",l:"Profiel",svg:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'}
+    ];
+    var self = this;
+    var tabHtml = "";
+    if (!hideTab) {
+      tabHtml = '<div class="tabbar tabbar--a">' + tabs.map(function(t) {
+        var ac = self.tab === t.id;
+        return '<button class="tab-item" onclick="Adult.nav(\''+t.id+'\')" style="color:'+(ac?C.trunk:C.lt)+'">'+t.svg+'<span class="tab-label" style="color:'+(ac?C.trunk:C.dim)+';font-weight:'+(ac?600:400)+'">'+t.l+'</span></button>';
+      }).join("") + '</div>';
+    }
+
+    var content = "";
+    switch(this.scr) {
+      case "home": content = this.renderHome(); break;
+      case "exercises": content = this.renderExercises(); break;
+      case "exDet": content = this.renderExDet(); break;
+      case "chooseTime": content = this.renderChooseTime(); break;
+      case "breathing": content = this.renderBreathing(); break;
+      case "chat": content = this.renderChat(); break;
+      case "trajectories": content = this.renderTrajectories(); break;
+      case "trajDet": content = this.renderTrajDet(); break;
+      case "insights": content = this.renderInsights(); break;
+      case "profile": content = this.renderProfile(); break;
+      case "letters": content = this.renderLetters(); break;
+      case "letterDet": content = this.renderLetterDet(); break;
+      case "parentDash": content = this.renderParentDash(); break;
+      default: content = this.renderHome();
+    }
+
+    el.innerHTML =
+      '<div class="phone-wrap phone-wrap--a">' +
+        '<div class="phone-logo"><span style="color:'+C.trunk+'">Hu</span><span style="color:'+C.coral+'">x</span><span style="color:'+C.trunk+'">i</span></div>' +
+        '<div class="phone phone--a">' +
+          '<div class="statusbar statusbar--a"><span>9:41</span><span class="signal">●●●●○</span></div>' +
+          '<div class="topbar">' +
+            '<div><div class="topbar-greet topbar-greet--a">Goedemorgen</div><div class="topbar-name">Sam</div></div>' +
+            '<div class="topbar-right">' +
+              '<div class="topbar-pill" style="background:'+C.coral+'10;color:'+C.coral+'">🔥 '+this.state.streak+'d</div>' +
+              '<div class="topbar-pill" style="background:'+lvl.color+'10;color:'+lvl.color+'">'+lvl.icon+' '+lvl.name+'</div>' +
+              '<button class="topbar-switch" onclick="HUXI.selectProfile(null)">🔄</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="content">' + content + '</div>' +
+          tabHtml +
+        '</div>' +
+      '</div>';
+
+    if (this.scr === "chat") this.setupChat();
+  },
+
+  // ═══ HELPERS ═══
+  pb: function(v, max, color, h) {
+    var ht = h || 5;
+    var pct = max > 0 ? Math.min(v/max*100,100) : 0;
+    return '<div style="width:100%;height:'+ht+'px;background:'+D.C.wm+';border-radius:'+ht+'px;overflow:hidden"><div style="width:'+pct+'%;height:100%;background:'+color+';border-radius:'+ht+'px;transition:width .5s"></div></div>';
+  },
+  tag: function(text, color) {
+    return '<span style="font-size:7px;font-weight:600;color:'+color+';background:'+color+'12;padding:1px 5px;border-radius:3px">'+text+'</span>';
+  },
+
+  // ═══ HOME ═══
+  renderHome: function() {
+    var C = D.C, lvl = this.getLevel(), next = this.getNextLevel();
+    var hrs = Math.floor(this.state.totalMin/60), mins = this.state.totalMin%60;
+    var aff = this.getAff(), con = this.consistency();
+    var act = null;
+    for (var i=0;i<D.TRAJ.length;i++) { if(D.TRAJ[i].id==="30d") act=D.TRAJ[i]; }
+    var week = D.WEEK;
+    var free = D.EX.filter(function(e){return e.free;});
+
+    var h = '';
+    // Level
+    h += '<div style="margin:4px 16px 4px;background:linear-gradient(135deg,'+lvl.color+'06,'+lvl.color+'03);border-radius:12px;padding:10px 12px;border:1px solid '+lvl.color+'16">';
+    h += '<div style="display:flex;justify-content:space-between;align-items:center">';
+    h += '<div style="display:flex;align-items:center;gap:6px"><span style="font-size:18px">'+lvl.icon+'</span><div><div style="font-size:12px;font-weight:700;font-family:Outfit;color:'+lvl.color+'">'+lvl.name+'</div><div style="font-size:7px;color:'+C.dim+'">'+hrs+'u '+mins+'m totale ademtijd</div></div></div>';
+    if (next) h += '<div style="text-align:right"><div style="font-size:7px;color:'+C.dim+'">Volgende: '+next.name+'</div><div style="font-size:7px;color:'+lvl.color+';font-weight:600">'+(next.min-this.state.totalMin)+'m te gaan</div></div>';
+    h += '</div>';
+    if (next) h += '<div style="margin-top:5px">'+this.pb(this.state.totalMin-lvl.min, next.min-lvl.min, lvl.color, 4)+'</div>';
+    h += '</div>';
+
+    // Affirmatie
+    h += '<div style="margin:0 16px 4px;background:linear-gradient(135deg,'+C.turq+'04,'+C.gold+'04);border-radius:10px;padding:7px 10px;border:1px solid '+C.bdr+'"><div style="font-size:7px;font-weight:600;color:'+C.dim+';text-transform:uppercase">Dagelijkse intentie</div><div style="font-size:10px;font-style:italic;color:'+C.td+';line-height:1.4;margin-top:1px">"'+aff+'"</div></div>';
+
+    // Quick start
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Snel starten</div>';
+    h += '<div style="display:flex;gap:6px;padding:0 16px;overflow-x:auto">';
+    for (var i=0;i<free.length;i++) {
+      var ex = free[i];
+      h += '<div onclick="Adult.selEx=D.EX['+D.EX.indexOf(ex)+'];Adult.nav(\'chooseTime\')" style="flex:0 0 auto;width:82px;background:'+C.card+';border-radius:11px;padding:9px 5px;border:1px solid '+C.bdr+';cursor:pointer;text-align:center"><div style="font-size:20px">'+ex.icon+'</div><div style="font-size:8px;font-weight:600;font-family:Outfit;margin-top:2px">'+ex.name.split(" ")[0]+'</div><div style="font-size:7px;color:'+C.mut+';margin-top:1px">'+ex.lvl+'</div></div>';
+    }
+    h += '</div>';
+
+    // Groei stats
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Jouw groei</div>';
+    h += '<div style="display:flex;gap:5px;padding:0 16px">';
+    h += '<div style="flex:1;background:'+C.card+';border-radius:10px;padding:8px 6px;border:1px solid '+C.bdr+';text-align:center"><div style="font-size:16px;font-weight:700;font-family:Outfit;color:'+C.coral+'">'+this.state.streak+'d</div><div style="font-size:7px;color:'+C.dim+'">Consistentie</div><div style="margin-top:3px">'+this.pb(con,100,C.coral,3)+'</div></div>';
+    h += '<div style="flex:1;background:'+C.card+';border-radius:10px;padding:8px 6px;border:1px solid '+C.bdr+';text-align:center"><div style="font-size:16px;font-weight:700;font-family:Outfit;color:'+C.turq+'">'+this.state.sessions+'</div><div style="font-size:7px;color:'+C.dim+'">Sessies</div><div style="font-size:7px;color:'+C.green+';font-weight:600;margin-top:3px">+3 deze week</div></div>';
+    h += '<div style="flex:1;background:'+C.card+';border-radius:10px;padding:8px 6px;border:1px solid '+C.bdr+';text-align:center"><div style="font-size:16px;font-weight:700;font-family:Outfit;color:'+C.green+'">'+hrs+'u</div><div style="font-size:7px;color:'+C.dim+'">Ademtijd</div><div style="font-size:7px;color:'+C.green+';font-weight:600;margin-top:3px">+60m deze week</div></div>';
+    h += '</div>';
+
+    // Week chart
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Deze week</div>';
+    h += '<div style="padding:0 16px"><div style="background:'+C.card+';border-radius:12px;padding:8px 10px;border:1px solid '+C.bdr+'">';
+    var cols = [C.turq,C.green,C.coral,C.gold,C.tl2,C.gl,C.trunk];
+    h += '<div style="display:flex;align-items:flex-end;justify-content:space-between;height:32px;gap:3px;margin-bottom:3px">';
+    for (var i=0;i<week.length;i++) h += '<div style="flex:1;height:'+Math.max(week[i].v/15*30,2)+'px;background:'+cols[i]+';border-radius:2px;opacity:'+(i<6?1:.4)+'"></div>';
+    h += '</div><div style="display:flex;justify-content:space-between">';
+    for (var i=0;i<week.length;i++) h += '<div style="flex:1;text-align:center;font-size:7px;color:'+C.dim+'">'+week[i].d+'</div>';
+    var avg = Math.round(week.reduce(function(a,d){return a+d.v;},0)/7);
+    h += '</div><div style="text-align:center;font-size:7px;color:'+C.mut+';margin-top:3px">Gem. '+avg+' min/dag · Doel: 10 min/dag</div></div></div>';
+
+    // Actief traject
+    if (act) {
+      h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Actief traject</div>';
+      h += '<div style="padding:0 16px"><div onclick="Adult.selTraj=D.TRAJ[1];Adult.nav(\'trajDet\')" style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+act.color+'24;margin-bottom:5px;cursor:pointer">';
+      h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:16px">'+act.icon+'</span><div><div style="font-size:11px;font-weight:600;font-family:Outfit">'+act.name+'</div><div style="font-size:8px;color:'+C.mut+'">Dag 8 van '+act.days+'</div></div></div>'+this.tag("Actief",act.color)+'</div>';
+      h += this.pb(8,act.days,act.color)+'</div></div>';
+    }
+
+    // Alle oefeningen link
+    h += '<div style="padding:6px 16px"><div onclick="Adult.nav(\'exercises\')" style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+';cursor:pointer;display:flex;align-items:center;justify-content:space-between"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:16px">🌬️</span><div><div style="font-size:11px;font-weight:600;font-family:Outfit">Alle 10 oefeningen</div><div style="font-size:8px;color:'+C.mut+'">Evidence-based technieken</div></div></div><span style="color:'+C.lt+'">›</span></div></div>';
+    return h;
+  },// ═══ EXERCISES ═══
+  renderExercises: function() {
+    var C = D.C, h = '';
+    h += '<div style="padding:6px 16px"><div style="font-size:18px;font-weight:700;font-family:Outfit">Oefeningen</div><div style="font-size:9px;color:'+C.mut+'">10 evidence-based technieken</div></div>';
+    h += '<div style="padding:2px 16px">';
+    for (var i=0;i<D.EX.length;i++) {
+      var ex = D.EX[i];
+      h += '<div onclick="Adult.selEx=D.EX['+i+'];Adult.nav(\'exDet\')" style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+';margin-bottom:5px;cursor:pointer;display:flex;gap:8px;align-items:center">';
+      h += '<div style="width:34px;height:34px;border-radius:9px;background:'+ex.color+'0A;border:1px solid '+ex.color+'1A;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">'+ex.icon+'</div>';
+      h += '<div style="flex:1"><div style="display:flex;align-items:center;gap:4px"><span style="font-size:11px;font-weight:600;font-family:Outfit">'+ex.name+'</span>'+(ex.free?this.tag("Gratis",C.green):this.tag("★ Premium",C.coral))+'</div>';
+      h += '<div style="font-size:8px;color:'+C.mut+'">'+ex.desc+' · '+ex.lvl+'</div><div style="font-size:7px;color:'+C.dim+';margin-top:1px">'+ex.ind+'</div></div>';
+      h += '<span style="color:'+C.lt+'">›</span></div>';
+    }
+    h += '</div>';
+    return h;
+  },
+
+  // ═══ EXERCISE DETAIL ═══
+  renderExDet: function() {
+    if (!this.selEx) return "";
+    var C = D.C, ex = this.selEx, h = '';
+    var cycleSec = ex.dur.reduce(function(a,b){return a+b;},0);
+    h += '<div style="padding:5px 16px"><button onclick="Adult.nav(\'exercises\')" style="background:none;border:none;cursor:pointer;padding:5px 0;font-size:11px;font-weight:500;color:'+C.mut+'">← Terug</button></div>';
+    h += '<div style="text-align:center;padding:0 16px"><div style="font-size:32px">'+ex.icon+'</div><div style="font-size:17px;font-weight:700;font-family:Outfit">'+ex.name+'</div>';
+    h += '<div style="display:flex;justify-content:center;gap:4px;margin-top:4px">'+(ex.free?this.tag("Gratis",C.green):this.tag("★ Premium",C.coral))+this.tag(ex.lvl,C.trunk)+this.tag(cycleSec+"s/ronde",C.turq)+'</div></div>';
+    h += '<div style="margin:8px 16px;background:'+C.wm+';border-radius:10px;padding:8px 10px;border:1px solid '+C.bdr+'"><div style="font-size:7px;font-weight:600;color:'+C.turq+';text-transform:uppercase;margin-bottom:2px">🔬 Waarom werkt dit?</div><div style="font-size:10px;color:'+C.td+';line-height:1.5">'+ex.sci+'</div></div>';
+    h += '<div style="padding:0 16px"><div style="font-size:8px;font-weight:600;color:'+C.dim+';text-transform:uppercase;margin-bottom:3px">Fasen</div><div style="display:flex;gap:4px;flex-wrap:wrap">';
+    for (var i=0;i<ex.ph.length;i++) h += '<div style="background:'+ex.color+'0A;border:1px solid '+ex.color+'1A;border-radius:7px;padding:4px 8px;font-size:9px;color:'+ex.color+';font-weight:500">'+ex.ph[i]+' ('+ex.dur[i]+'s)</div>';
+    h += '</div></div>';
+    h += '<div style="padding:10px 16px"><button onclick="Adult.nav(\'chooseTime\')" style="background:'+ex.color+';color:#FFF;border:none;border-radius:10px;padding:12px 16px;font-size:12px;font-weight:600;cursor:pointer;width:100%;text-align:center">▶ Start oefening</button></div>';
+    return h;
+  },
+
+  // ═══ CHOOSE TIME ═══
+  renderChooseTime: function() {
+    if (!this.selEx) return "";
+    var C = D.C, ex = this.selEx, self = this, h = '';
+    var labels = {3:"Quick reset",5:"Standaard",10:"Diep werk",15:"Meesterschap"};
+    h += '<div style="padding:5px 16px"><button onclick="Adult.chosenMin=null;Adult.nav(\'exDet\')" style="background:none;border:none;cursor:pointer;padding:5px 0;font-size:11px;font-weight:500;color:'+C.mut+'">← Terug</button></div>';
+    h += '<div style="text-align:center;padding:0 16px"><div style="font-size:26px">'+ex.icon+'</div><div style="font-size:15px;font-weight:700;font-family:Outfit">'+ex.name+'</div><div style="font-size:11px;color:'+C.mut+';margin-top:4px">Hoe lang wil je oefenen?</div></div>';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px">';
+    [3,5,10,15].forEach(function(m) {
+      var sel = self.chosenMin === m;
+      var r = Breath.calcRounds(ex, m);
+      h += '<div onclick="Adult.chosenMin='+m+';Adult.render()" style="background:'+(sel?ex.color+'08':C.card)+';border-radius:14px;padding:14px 8px;border:2px solid '+(sel?ex.color:C.bdr)+';cursor:pointer;text-align:center;transition:all .2s">';
+      h += '<div style="font-size:28px;font-weight:700;font-family:Outfit;color:'+(sel?ex.color:C.td)+'">'+m+'</div>';
+      h += '<div style="font-size:10px;font-weight:500;color:'+(sel?ex.color:C.mut)+'">minuten</div>';
+      h += '<div style="font-size:7px;color:'+ex.color+';font-weight:600;margin-top:3px">'+labels[m]+'</div>';
+      h += '<div style="font-size:7px;color:'+C.dim+'">'+r+' rondes</div></div>';
+    });
+    h += '</div>';
+    if (this.chosenMin) {
+      h += '<div style="padding:6px 16px"><button onclick="Adult.startBreathing()" style="background:'+ex.color+';color:#FFF;border:none;border-radius:10px;padding:12px 16px;font-size:12px;font-weight:600;cursor:pointer;width:100%;text-align:center">▶ Start '+this.chosenMin+' min</button></div>';
+    }
+    return h;
+  },
+
+  // ═══ BREATHING ═══
+  startBreathing: function() {
+    if (!this.selEx || !this.chosenMin) return;
+    this.earnedMin = this.chosenMin;
+    var self = this;
+    Breath.start(this.selEx, this.chosenMin, function(){ self.scr="breathing"; self.render(); }, function(){ self.scr="breathing"; self.render(); });
+    this.scr = "breathing";
+    this.render();
+  },
+
+  renderBreathing: function() {
+    var C = D.C, ex = this.selEx;
+    if (!ex) return "";
+    var ph = Breath.getPhaseLabel();
+    var isIn = Breath.isInhale(), isOut = Breath.isExhale();
+    var sc = Breath.getScale();
+    var dur = Breath.getTransitionDuration();
+
+    if (Breath.done) {
+      var tm = Breath.formatTime();
+      var lvl = this.getLevel(), next = this.getNextLevel();
+      var aff = this.getAff();
+      var h = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;min-height:100%">';
+      h += '<div style="font-size:42px">✨</div><div style="font-size:20px;font-weight:700;font-family:Outfit;margin-top:6px">Sessie voltooid</div>';
+      h += '<div style="font-size:11px;color:'+C.mut+'">'+ex.name+' · '+this.chosenMin+' min</div>';
+      h += '<div style="display:flex;gap:10px;margin-top:14px">';
+      [[tm,"Ademtijd",C.turq],[""+Breath.totalRounds,"Rondes",C.coral],[this.state.streak+"d","Streak",C.green]].forEach(function(item){
+        h += '<div style="text-align:center;background:'+item[2]+'06;border-radius:10px;padding:8px 12px;border:1px solid '+item[2]+'14"><div style="font-size:16px;font-weight:700;color:'+item[2]+';font-family:Outfit">'+item[0]+'</div><div style="font-size:7px;color:'+C.dim+'">'+item[1]+'</div></div>';
+      });
+      h += '</div>';
+      h += '<div style="background:'+lvl.color+'06;border-radius:10px;padding:8px 14px;margin-top:12px;border:1px solid '+lvl.color+'14;max-width:260px"><div style="display:flex;align-items:center;justify-content:center;gap:4px"><span style="font-size:14px">'+lvl.icon+'</span><div style="font-size:10px;font-weight:600;color:'+lvl.color+'">'+lvl.name+'</div></div>';
+      if (next) h += '<div style="font-size:7px;color:'+C.dim+';margin-top:2px">Nog '+(next.min-(this.state.totalMin+this.earnedMin))+'m naar '+next.name+'</div>';
+      h += '</div>';
+      h += '<div style="background:'+C.wm+';border-radius:10px;padding:8px 14px;margin-top:10px;border:1px solid '+C.bdr+';max-width:260px"><div style="font-size:10px;font-style:italic;color:'+C.td+'">"'+aff+'"</div></div>';
+      h += '<button onclick="Adult.finishBreathing()" style="background:'+C.trunk+';color:#FFF;border:none;border-radius:10px;padding:10px 36px;font-size:12px;font-weight:600;cursor:pointer;margin-top:14px">Terug naar home</button></div>';
+      return h;
+    }
+
+    var h = '<div style="display:flex;flex-direction:column;align-items:center;padding:6px 16px">';
+    h += '<div style="width:100%;display:flex;justify-content:space-between;align-items:center"><button onclick="Adult.stopBreathing()" style="background:none;border:none;cursor:pointer;padding:5px 0;font-size:11px;font-weight:500;color:'+C.mut+'">✕ Stop</button><span style="font-size:10px;color:'+C.mut+';font-family:Outfit">'+Breath.formatTime()+'</span></div>';
+    h += '<div style="font-size:14px;font-weight:600;font-family:Outfit;margin-top:4px">'+ex.icon+' '+ex.name+'</div>';
+    h += '<div style="font-size:9px;color:'+C.mut+'">Ronde '+Breath.round+' van '+Breath.totalRounds+'</div>';
+    h += '<div style="width:120px;margin-top:3px">'+this.pb(Breath.round,Breath.totalRounds,ex.color,3)+'</div>';
+
+    // Cirkel met bladeren
+    var leafCols = [C.green,C.turq,C.coral,C.gold,C.gd,C.tl2,C.gl,C.green];
+    h += '<div style="position:relative;width:180px;height:180px;margin-top:16px;display:flex;align-items:center;justify-content:center">';
+    for (var i=0;i<8;i++) {
+      var a = (i/8)*Math.PI*2 - Math.PI/2;
+      var baseR = 62;
+      var targetR = isIn ? baseR+6 : isOut ? baseR-6 : baseR;
+      h += '<svg width="12" height="16" viewBox="0 0 14 18" fill="none" style="position:absolute;left:'+(90+Math.cos(a)*targetR-6)+'px;top:'+(90+Math.sin(a)*targetR-8)+'px;transform:rotate('+(a*180/Math.PI+90)+'deg);opacity:.3;transition:all '+dur+'s ease-in-out"><path d="M7 0C7 0 14 6 14 11C14 15 11 18 7 18C3 18 0 15 0 11C0 6 7 0 7 0Z" fill="'+leafCols[i]+'"/></svg>';
+    }
+    h += '<div style="width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 40% 35%,'+ex.color+'18,'+ex.color+'06);border:2px solid '+ex.color+'30;transform:scale('+sc+');transition:transform '+dur+'s ease-in-out;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 30px '+ex.color+'12;z-index:2">';
+    h += '<div style="font-size:12px;font-weight:600;color:'+ex.color+';font-family:Outfit">'+ph+'</div>';
+    h += '<div style="font-size:30px;font-weight:300;color:'+C.td+';font-family:Outfit">'+Breath.timer+'</div></div></div>';
+    h += '<button onclick="Adult.togglePause()" style="margin-top:14px;background:'+(Breath.paused?C.trunk:C.coral)+';color:#FFF;border:none;border-radius:20px;padding:9px 24px;font-size:11px;font-weight:600;cursor:pointer">'+(Breath.paused?"▶ Hervat":"⏸ Pauze")+'</button></div>';
+    return h;
+  },
+
+  finishBreathing: function() {
+    this.state.totalMin += this.earnedMin;
+    this.state.sessions++;
+    Store.saveAdult(this.state);
+    Breath.stop();
+    this.chosenMin = null;
+    this.nav("home");
+  },
+  stopBreathing: function() {
+    Breath.stop();
+    this.chosenMin = null;
+    this.nav("home");
+  },
+  togglePause: function() {
+    Breath.togglePause();
+    this.render();
+  },
+
+  // ═══ CHAT ═══
+  renderChat: function() {
+    var C = D.C, h = '';
+    h += '<div style="display:flex;flex-direction:column;height:100%">';
+    h += '<div style="padding:6px 16px;border-bottom:1px solid '+C.bdr+';display:flex;align-items:center;gap:8px"><div style="width:30px;height:30px;border-radius:50%;background:'+C.turq+'12;border:1px solid '+C.turq+'22;display:flex;align-items:center;justify-content:center;font-size:15px">🤖</div><div><div style="font-size:12px;font-weight:600;font-family:Outfit">HUXI Assistent</div><div style="font-size:8px;color:'+C.green+'">● Online</div></div></div>';
+    h += '<div id="chatMsgs" style="flex:1;overflow-y:auto;padding:6px 16px">';
+    for (var i=0;i<this.chatMsgs.length;i++) {
+      var m = this.chatMsgs[i];
+      var isUser = m.from === "user";
+      h += '<div style="display:flex;justify-content:'+(isUser?"flex-end":"flex-start")+';margin-bottom:6px"><div style="max-width:80%;padding:8px 11px;font-size:10px;line-height:1.55;border-radius:'+(isUser?"11px 11px 2px 11px":"11px 11px 11px 2px")+';background:'+(isUser?C.trunk:C.turq+"0C")+';border:'+(isUser?"none":"1px solid "+C.turq+"18")+';color:'+(isUser?C.w:C.td)+'">'+m.text+'</div></div>';
+    }
+    h += '</div>';
+    h += '<div style="padding:3px 16px;display:flex;gap:3px;overflow-x:auto">';
+    for (var i=0;i<AI.suggestions.length;i++) {
+      h += '<div onclick="Adult.sendChat(\''+AI.suggestions[i]+'\')" style="flex-shrink:0;padding:4px 9px;border-radius:14px;border:1px solid '+C.bdr+';background:'+C.wm+';font-size:8px;color:'+C.trunk+';font-weight:500;cursor:pointer">'+AI.suggestions[i]+'</div>';
+    }
+    h += '</div>';
+    h += '<div style="padding:6px 16px 8px;display:flex;gap:6px;border-top:1px solid '+C.bdr+'">';
+    h += '<input id="chatInput" placeholder="Stel een vraag..." style="flex:1;border:1px solid '+C.bdr+';border-radius:18px;padding:8px 12px;font-size:10px;color:'+C.td+';background:'+C.wm+';outline:none">';
+    h += '<button id="chatSend" onclick="Adult.sendChatInput()" style="width:32px;height:32px;border-radius:50%;border:none;cursor:pointer;background:'+C.wm+';display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="'+C.lt+'"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></button>';
+    h += '</div></div>';
+    return h;
+  },
+
+  setupChat: function() {
+    var input = document.getElementById("chatInput");
+    if (input) {
+      input.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") Adult.sendChatInput();
+      });
+    }
+  },
+
+  sendChat: function(text) {
+    this.chatMsgs.push({from:"user",text:text});
+    var self = this;
+    setTimeout(function() {
+      self.chatMsgs.push({from:"ai",text:AI.getResponse(text)});
+      self.render();
+    }, 800);
+    this.render();
+  },
+
+  sendChatInput: function() {
+    var input = document.getElementById("chatInput");
+    if (input && input.value.trim()) {
+      this.sendChat(input.value.trim());
+    }
+  },
+
+  // ═══ TRAJECTORIES ═══
+  renderTrajectories: function() {
+    var C = D.C, h = '';
+    h += '<div style="padding:6px 16px"><div style="font-size:18px;font-weight:700;font-family:Outfit">Trajecten</div></div>';
+    h += '<div style="padding:2px 16px">';
+    for (var i=0;i<D.TRAJ.length;i++) {
+      var t = D.TRAJ[i];
+      h += '<div onclick="Adult.selTraj=D.TRAJ['+i+'];Adult.nav(\'trajDet\')" style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+t.color+'18;margin-bottom:5px;cursor:pointer">';
+      h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><div style="width:32px;height:32px;border-radius:8px;background:'+t.color+'0A;border:1px solid '+t.color+'1A;display:flex;align-items:center;justify-content:center;font-size:16px">'+t.icon+'</div>';
+      h += '<div style="flex:1"><div style="display:flex;align-items:center;gap:4px"><span style="font-size:11px;font-weight:600;font-family:Outfit">'+t.name+'</span>'+(t.free?this.tag("Gratis",C.green):this.tag("★ Premium",C.coral))+'</div>';
+      h += '<div style="font-size:8px;color:'+C.mut+';margin-top:1px">'+t.desc+'</div></div></div>';
+      h += '<div style="font-size:7px;color:'+C.dim+'">'+t.days+' dagen · '+t.lvl+' · <span style="color:'+t.color+'">'+t.cat+'</span></div></div>';
+    }
+    h += '</div>';
+    return h;
+  },
+
+  // ═══ TRAJECTORY DETAIL ═══
+  renderTrajDet: function() {
+    if (!this.selTraj) return "";
+    var C = D.C, t = this.selTraj;
+    var days = t.id==="30d" ? D.T30 : [];
+    if (!days.length) for (var i=0;i<Math.min(t.days,8);i++) days.push({d:i+1,e:"buik",t:"Dag "+(i+1),du:5,x:"💬"});
+    var prog = t.id==="30d" ? 8 : 3;
+    var h = '';
+    h += '<div style="padding:5px 16px"><button onclick="Adult.nav(\'trajectories\')" style="background:none;border:none;cursor:pointer;padding:5px 0;font-size:11px;font-weight:500;color:'+C.mut+'">← Terug</button></div>';
+    h += '<div style="padding:0 16px"><div style="display:flex;align-items:center;gap:8px"><div style="font-size:24px">'+t.icon+'</div><div><div style="font-size:16px;font-weight:700;font-family:Outfit">'+t.name+'</div><div style="font-size:9px;color:'+C.mut+'">'+t.desc+'</div></div></div>';
+    h += '<div style="margin-top:8px">'+this.pb(prog,t.days,t.color)+'</div>';
+    h += '<div style="font-size:8px;color:'+C.dim+';margin-top:2px">Dag '+Math.min(prog+1,t.days)+' van '+t.days+'</div></div>';
+    h += '<div style="padding:8px 16px 0">';
+    for (var i=0;i<days.length;i++) {
+      var day = days[i], isDone = day.d<=prog, isAct = day.d===prog+1;
+      var exO = null;
+      if (day.e) for (var j=0;j<D.EX.length;j++) { if(D.EX[j].id===day.e) exO=D.EX[j]; }
+      h += '<div style="display:flex;gap:8px;margin-bottom:2px"><div style="display:flex;flex-direction:column;align-items:center;width:14px">';
+      h += '<div style="width:12px;height:12px;border-radius:50%;flex-shrink:0;background:'+(isDone?t.color:isAct?C.w:C.wm)+';border:2px solid '+(isDone?t.color:isAct?t.color:C.bdr)+'">'+(isDone?'<svg width="7" height="7" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="#FFF" stroke-width="2" fill="none"/></svg>':"")+'</div>';
+      if (i<days.length-1) h += '<div style="width:1.5px;flex:1;background:'+(isDone?t.color:C.bdr)+';min-height:20px"></div>';
+      h += '</div><div style="flex:1;padding:6px 8px;border-radius:8px;margin-bottom:4px;background:'+(isAct?t.color+'06':C.card)+';border:1px solid '+(isAct?t.color+'22':C.bdr)+';opacity:'+(!isDone&&!isAct?'.4':'1')+'">';
+      h += '<div style="font-size:10px;font-weight:600;font-family:Outfit">Dag '+day.d+': '+day.t+(isAct?'<span style="font-size:7px;background:'+t.color+'14;color:'+t.color+';padding:1px 4px;border-radius:3px;margin-left:4px">Vandaag</span>':"")+'</div>';
+      h += '<div style="font-size:8px;color:'+C.dim+';margin-top:1px">'+(exO?exO.icon+' '+exO.name+' · '+day.du+'m ':'')+day.x+'</div></div></div>';
+    }
+    if (t.days>days.length) h += '<div style="text-align:center;font-size:9px;color:'+C.dim+';padding:4px">+ '+(t.days-days.length)+' meer dagen</div>';
+    h += '</div>';
+    return h;
+  },
+
+  // ═══ INSIGHTS ═══
+  renderInsights: function() {
+    var C = D.C, lvl = this.getLevel(), next = this.getNextLevel();
+    var hrs = Math.floor(this.state.totalMin/60);
+    var week = D.WEEK, prev = [6,8,4,9,5,10,0];
+    var h = '';
+    h += '<div style="padding:6px 16px"><div style="font-size:18px;font-weight:700;font-family:Outfit">Inzichten</div><div style="font-size:9px;color:'+C.mut+'">Jouw persoonlijke groeidata</div></div>';
+    // Level
+    h += '<div style="margin:0 16px 6px;background:linear-gradient(135deg,'+lvl.color+'06,'+C.wm+');border-radius:12px;padding:12px;border:1px solid '+lvl.color+'14">';
+    h += '<div style="display:flex;align-items:center;gap:8px"><div style="width:36px;height:36px;border-radius:50%;background:'+lvl.color+'12;display:flex;align-items:center;justify-content:center;font-size:18px">'+lvl.icon+'</div><div><div style="font-size:14px;font-weight:700;font-family:Outfit;color:'+lvl.color+'">'+lvl.name+'</div><div style="font-size:8px;color:'+C.dim+'">'+hrs+'u '+(this.state.totalMin%60)+'m totale ademtijd</div></div></div>';
+    if (next) {
+      h += '<div style="margin-top:6px">'+this.pb(this.state.totalMin-lvl.min,next.min-lvl.min,lvl.color,4)+'</div>';
+      h += '<div style="display:flex;justify-content:space-between;margin-top:2px"><span style="font-size:7px;color:'+C.dim+'">'+lvl.name+'</span><span style="font-size:7px;color:'+C.dim+'">'+next.name+' ('+(next.min-this.state.totalMin)+'m)</span></div>';
+    }
+    h += '<div style="display:flex;gap:4px;margin-top:8px">';
+    for (var i=0;i<D.LEVELS.length;i++) h += '<div style="flex:1;height:4px;border-radius:2px;background:'+(this.state.totalMin>=D.LEVELS[i].min?D.LEVELS[i].color:C.bdr)+'"></div>';
+    h += '</div></div>';
+    // Maandoverzicht
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Maandoverzicht — Februari</div>';
+    h += '<div style="padding:0 16px"><div style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+'">';
+    [["Sessies deze maand","18",C.turq],["Gemiddelde duur","8.2 min",C.green],["Langste streak","14 dagen",C.coral],["Favoriete oefening","Box Breathing",C.trunk],["Consistentie","72%",C.gold]].forEach(function(r,i){
+      h += '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:'+(i<4?"1px solid "+C.wm:"none")+'"><span style="font-size:9px;color:'+C.mut+'">'+r[0]+'</span><span style="font-size:9px;font-weight:700;color:'+r[2]+'">'+r[1]+'</span></div>';
+    });
+    h += '</div></div>';
+    // Week vergelijking
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Week vergelijking</div>';
+    h += '<div style="padding:0 16px"><div style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+'">';
+    h += '<div style="display:flex;gap:8px;margin-bottom:6px"><div style="display:flex;align-items:center;gap:3px"><div style="width:6px;height:6px;border-radius:3px;background:'+C.turq+'"></div><span style="font-size:7px;color:'+C.dim+'">Deze week</span></div><div style="display:flex;align-items:center;gap:3px"><div style="width:6px;height:6px;border-radius:3px;background:'+C.turq+'40"></div><span style="font-size:7px;color:'+C.dim+'">Vorige week</span></div></div>';
+    h += '<div style="display:flex;align-items:flex-end;height:40px;gap:3px">';
+    for (var i=0;i<week.length;i++) h += '<div style="flex:1;display:flex;flex-direction:column;gap:1px"><div style="height:'+Math.max(week[i].v/15*35,2)+'px;background:'+C.turq+';border-radius:2px 2px 0 0"></div><div style="height:'+Math.max(prev[i]/15*35,2)+'px;background:'+C.turq+'40;border-radius:0 0 2px 2px"></div></div>';
+    h += '</div><div style="display:flex;justify-content:space-between;margin-top:2px">';
+    for (var i=0;i<week.length;i++) h += '<div style="flex:1;text-align:center;font-size:7px;color:'+C.dim+'">'+week[i].d+'</div>';
+    h += '</div></div></div>';
+    // Aanbevelingen
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Aanbevelingen</div>';
+    h += '<div style="padding:0 16px">';
+    [{icon:"🌊",title:"Verdiep je HRV-training",desc:"Je hebt Coherente Ademhaling 3x gedaan. Na 10 sessies begint je HRV meetbaar te verbeteren.",color:C.coral},{icon:"🌙",title:"Slaapprotocol starten",desc:"Probeer 4-7-8 als vast avondritueel. Na 2 weken merken de meeste mensen verschil.",color:C.tl2},{icon:"🧘",title:"Lichaamsscan ontdekken",desc:"Je huidige niveau past bij de Lichaamsscan-Ademhaling. Een krachtige verdieping.",color:C.turq}].forEach(function(r){
+      h += '<div style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+r.color+'14;margin-bottom:5px"><div style="display:flex;gap:6px"><span style="font-size:16px">'+r.icon+'</span><div><div style="font-size:10px;font-weight:600;font-family:Outfit">'+r.title+'</div><div style="font-size:8px;color:'+C.mut+';line-height:1.4;margin-top:1px">'+r.desc+'</div></div></div></div>';
+    });
+    h += '</div>';
+    return h;
+  },
+
+  // ═══ PROFILE ═══
+  renderProfile: function() {
+    var C = D.C, K = D.K, lvl = this.getLevel();
+    var hrs = Math.floor(this.state.totalMin/60), mins = this.state.totalMin%60;
+    var con = this.consistency();
+    var h = '';
+    h += '<div style="padding:6px 16px"><div style="font-size:18px;font-weight:700;font-family:Outfit">Profiel</div></div>';
+    h += '<div style="margin:0 16px;background:linear-gradient(135deg,'+lvl.color+'06,'+C.wm+');border-radius:14px;padding:14px;border:1px solid '+lvl.color+'14;text-align:center">';
+    h += '<div style="width:48px;height:48px;border-radius:50%;background:'+lvl.color+'12;border:2px solid '+lvl.color+'22;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto">'+lvl.icon+'</div>';
+    h += '<div style="font-size:15px;font-weight:700;font-family:Outfit;margin-top:4px">Sam</div><div style="font-size:10px;color:'+lvl.color+';font-weight:600">'+lvl.name+'</div>';
+    h += '<div style="display:flex;justify-content:center;gap:14px;margin-top:10px">';
+    [["🔥",this.state.streak+"d","Consistentie",C.coral],["🧘",""+this.state.sessions,"Sessies",C.turq],["⏱",hrs+"u "+mins+"m","Ademtijd",C.green]].forEach(function(item){
+      h += '<div style="text-align:center"><div style="font-size:14px;font-weight:700;font-family:Outfit;color:'+item[3]+'">'+item[1]+'</div><div style="font-size:7px;color:'+C.dim+'">'+item[2]+'</div></div>';
+    });
+    h += '</div></div>';
+    // Wekelijks inzicht
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Wekelijks inzicht</div>';
+    h += '<div style="padding:0 16px"><div style="background:'+C.green+'04;border-radius:12px;padding:10px 12px;border:1px solid '+C.green+'14"><div style="font-size:10px;font-weight:600;color:'+C.green+';margin-bottom:3px">📊 Week 6 reflectie</div><div style="font-size:9px;color:'+C.td+';line-height:1.5">';
+    h += 'Je consistentie is '+con+'% deze maand. '+(con>=70?"Je bouwt een sterke gewoonte op — het zenuwstelsel reageert nu sneller op je ademhaling.":con>=40?"Je bent op de goede weg. Probeer elke dag op hetzelfde moment te oefenen.":"Kleine stappen tellen. Zelfs 3 minuten per dag maakt verschil.");
+    h += '</div></div></div>';
+    // Focusgebieden
+    var self = this;
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Focusgebieden</div>';
+    h += '<div style="padding:0 16px">';
+    [{area:"Stressreductie",val:78,color:C.turq,tip:"Verlengde Uitademing is je sterkste techniek"},{area:"Slaapkwaliteit",val:62,color:C.tl2,tip:"4-7-8 meer gebruiken voor slaaproutine"},{area:"Emotieregulatie",val:45,color:C.coral,tip:"Probeer Coherente Ademhaling voor HRV"}].forEach(function(f){
+      h += '<div style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+';margin-bottom:5px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="font-size:9px;font-weight:600;font-family:Outfit">'+f.area+'</span><span style="font-size:9px;font-weight:700;color:'+f.color+'">'+f.val+'%</span></div>'+self.pb(f.val,100,f.color,3)+'<div style="font-size:7px;color:'+C.dim+';margin-top:2px">💡 '+f.tip+'</div></div>';
+    });
+    h += '</div>';
+    // Menu
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Persoonlijk</div>';
+    h += '<div style="padding:0 16px">';
+    h += '<div onclick="Adult.nav(\'letters\')" style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+';margin-bottom:5px;cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:15px">💌</span><div style="flex:1"><div style="font-size:11px;font-weight:600;font-family:Outfit">Maandelijkse reflecties</div><div style="font-size:8px;color:'+C.mut+'">'+D.LETTERS.length+' brieven</div></div><span style="color:'+C.lt+'">›</span></div>';
+    h += '<div onclick="Adult.nav(\'parentDash\')" style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+';margin-bottom:5px;cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:15px">👶</span><div style="flex:1"><div style="font-size:11px;font-weight:600;font-family:Outfit">Ouder-dashboard</div><div style="font-size:8px;color:'+C.mut+'">Voortgang van je kind</div></div><span style="color:'+C.lt+'">›</span></div>';
+    h += '</div>';
+    h += '<div style="font-size:9px;font-weight:600;color:'+C.dim+';text-transform:uppercase;letter-spacing:.08em;margin:10px 16px 4px;font-family:Outfit">Profiel wisselen</div>';
+    h += '<div style="padding:0 16px"><div onclick="HUXI.selectProfile(null)" style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+K.accent+'22;margin-bottom:5px;cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:15px">🔄</span><div style="flex:1"><div style="font-size:11px;font-weight:600;font-family:Outfit">Wissel naar kinderprofiel</div><div style="font-size:8px;color:'+C.mut+'">Of kies een ander profiel</div></div><span style="color:'+C.lt+'">›</span></div></div>';
+    return h;
+  },
+
+  // ═══ LETTERS ═══
+  renderLetters: function() {
+    var C = D.C, h = '';
+    h += '<div style="padding:5px 16px"><button onclick="Adult.nav(\'profile\')" style="background:none;border:none;cursor:pointer;padding:5px 0;font-size:11px;font-weight:500;color:'+C.mut+'">← Terug</button></div>';
+    h += '<div style="text-align:center;padding:0 16px 6px"><div style="font-size:28px">💌</div><div style="font-size:16px;font-weight:700;font-family:Outfit">Maandelijkse Brieven</div></div>';
+    h += '<div style="padding:0 16px">';
+    for (var i=0;i<D.LETTERS.length;i++) {
+      var l = D.LETTERS[i];
+      h += '<div onclick="Adult.selLetter=D.LETTERS['+i+'];Adult.nav(\'letterDet\')" style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+';margin-bottom:5px;cursor:pointer;display:flex;align-items:center;gap:10px"><span style="font-size:16px">📮</span><div style="flex:1"><div style="font-size:11px;font-weight:600;font-family:Outfit">'+l.month+'</div><div style="font-size:8px;color:'+C.mut+';margin-top:1px">'+l.preview+'</div></div><span style="color:'+C.lt+'">›</span></div>';
+    }
+    h += '</div>';
+    return h;
+  },
+
+  renderLetterDet: function() {
+    if (!this.selLetter) return "";
+    var C = D.C, l = this.selLetter, h = '';
+    h += '<div style="padding:5px 16px"><button onclick="Adult.nav(\'letters\')" style="background:none;border:none;cursor:pointer;padding:5px 0;font-size:11px;font-weight:500;color:'+C.mut+'">← Terug</button></div>';
+    h += '<div style="text-align:center;padding:0 16px 6px"><div style="font-size:22px">💌</div><div style="font-size:14px;font-weight:700;font-family:Outfit">Brief — '+l.month+'</div></div>';
+    h += '<div style="margin:0 16px;background:'+C.card+';border-radius:14px;padding:16px 14px;border:1px solid '+C.bdr+';box-shadow:0 2px 8px rgba(58,79,87,.04)">';
+    for (var i=0;i<l.body.length;i++) {
+      var line = l.body[i];
+      var color = line.indexOf("💡")===0 ? C.turq : line.indexOf("Met")===0 ? C.coral : C.td;
+      var style = line.indexOf("Met")===0 ? "italic" : "normal";
+      var weight = line.indexOf("Lieve")===0 ? 600 : 400;
+      h += '<p style="font-size:11px;line-height:1.7;margin-bottom:2px;min-height:'+(line?"auto":"8px")+';color:'+color+';font-style:'+style+';font-weight:'+weight+'">'+(line||"&nbsp;")+'</p>';
+    }
+    h += '</div>';
+    return h;
+  },
+
+  // ═══ PARENT DASHBOARD ═══
+  renderParentDash: function() {
+    var C = D.C, k = D.KID_MON, r = k.sessions;
+    var aB = 0, aA = 0;
+    for (var i=0;i<r.length;i++) { aB += r[i].mb; aA += r[i].ma; }
+    aB /= r.length; aA /= r.length;
+    var imp = (aA - aB).toFixed(1);
+    var h = '';
+    h += '<div style="padding:5px 16px"><button onclick="Adult.nav(\'profile\')" style="background:none;border:none;cursor:pointer;padding:5px 0;font-size:11px;font-weight:500;color:'+C.mut+'">← Terug</button></div>';
+    h += '<div style="padding:0 16px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><div style="width:36px;height:36px;border-radius:50%;background:'+C.green+'12;display:flex;align-items:center;justify-content:center;font-size:18px">👶</div><div><div style="font-size:15px;font-weight:700;font-family:Outfit">'+k.name+'\'s voortgang</div><div style="font-size:9px;color:'+C.mut+'">Kinderapp monitoring</div></div></div>';
+    h += '<div style="display:flex;gap:5px;margin-bottom:8px">';
+    [["🔥",k.streak+"d","Streak","#FF8C5A"],["✅",""+k.totalSessions,"Sessies","#5BC0EB"],["✦",""+k.points,"Punten","#DAA520"],["⏱",r.reduce(function(a,s){return a+s.min;},0)+"m","Minuten","#6BCB77"]].forEach(function(item){
+      h += '<div style="flex:1;background:'+C.card+';border-radius:10px;padding:8px 3px;border:1px solid '+C.bdr+';text-align:center"><div style="font-size:11px">'+item[0]+'</div><div style="font-size:14px;font-weight:700;font-family:Outfit;color:'+item[3]+'">'+item[1]+'</div><div style="font-size:7px;color:'+C.dim+'">'+item[2]+'</div></div>';
+    });
+    h += '</div>';
+    // Gevoelens
+    h += '<div style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+';margin-bottom:5px"><div style="font-size:10px;font-weight:600;font-family:Outfit;margin-bottom:6px">Gevoelens</div><div style="display:flex;gap:2px">';
+    for (var i=0;i<r.length;i++) h += '<div style="flex:1;text-align:center"><div style="font-size:7px;color:'+C.dim+'">'+r[i].day+'</div><div style="font-size:16px">'+D.ME[r[i].mb]+'</div><div style="font-size:7px;color:'+C.dim+'">→</div><div style="font-size:16px">'+D.ME[r[i].ma]+'</div></div>';
+    h += '</div></div>';
+    // Analyse
+    h += '<div style="background:'+C.card+';border-radius:12px;padding:10px 12px;border:1px solid '+C.bdr+'"><div style="font-size:10px;font-weight:600;font-family:Outfit;margin-bottom:4px">Analyse</div>';
+    [["Gem. vóór",aB.toFixed(1)+"/5 "+D.ME[Math.round(aB)],"#5BC0EB"],["Gem. na",aA.toFixed(1)+"/5 "+D.ME[Math.round(aA)],"#6BCB77"],["Verbetering","+"+imp+(Number(imp)>0?" 📈":""),"#6BCB77"]].forEach(function(item){
+      h += '<div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:9px;color:'+C.mut+'">'+item[0]+'</span><span style="font-size:9px;font-weight:700;color:'+item[2]+'">'+item[1]+'</span></div>';
+    });
+    h += '</div></div>';
+    return h;
+  }
+
+};

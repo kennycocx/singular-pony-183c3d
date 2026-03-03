@@ -1,0 +1,31 @@
+// ══════════════════════════════════════════════════
+// HUXI AI — Chatbot logica (keyword-based)
+// ══════════════════════════════════════════════════
+
+var AI = {
+
+  responses: {
+    stress: "Ik raad <b>Verlengde Uitademing</b> aan (4s in, 8s uit). Activeert direct je parasympathisch zenuwstelsel.",
+    angst: "Bij angst: <b>Fysiologische Zucht</b>. Dubbel inademen, lang uitademen. Stanford bewezen.",
+    slaap: "<b>4-7-8 ademhaling</b> voor het slapen. 4 rondes liggend.",
+    paniek: "<b>Fysiologische Zucht</b> = SOS! Overal toepasbaar.",
+    burnout: "<b>Coherente Ademhaling</b> bij burn-out — 6s in, 6s uit, 10 min, 2x/dag.",
+    focus: "<b>Box Breathing</b> (4-4-4-4) voor focus. Navy SEALs.",
+    hoi: "Hoi! 😊 Hoe kan ik je helpen?",
+    fallback: "Probeer <b>Coherente Ademhaling</b> — 6s in, 6s uit. Verbetert je HRV."
+  },
+
+  suggestions: ["Ik heb stress","Help bij paniek","Slaapproblemen","Focus nodig","Burn-out"],
+
+  getResponse: function(msg) {
+    var low = msg.toLowerCase();
+    if (low.indexOf("stress") !== -1 || low.indexOf("gespannen") !== -1) return this.responses.stress;
+    if (low.indexOf("angst") !== -1 || low.indexOf("bang") !== -1) return this.responses.angst;
+    if (low.indexOf("slaap") !== -1) return this.responses.slaap;
+    if (low.indexOf("paniek") !== -1) return this.responses.paniek;
+    if (low.indexOf("burn") !== -1 || low.indexOf("moe") !== -1) return this.responses.burnout;
+    if (low.indexOf("focus") !== -1) return this.responses.focus;
+    if (low.indexOf("hoi") !== -1 || low.indexOf("hallo") !== -1) return this.responses.hoi;
+    return this.responses.fallback;
+  }
+};

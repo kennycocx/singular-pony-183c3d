@@ -1,0 +1,103 @@
+// ══════════════════════════════════════════════════
+// HUXI DATA — Alle oefeningen, trajecten, shop, etc.
+// ══════════════════════════════════════════════════
+
+var D = {
+
+  // ═══ KLEUREN ═══
+  C: {trunk:"#4A6670",td:"#3A4F57",coral:"#D4775B",green:"#5BA66C",gd:"#3D8C50",turq:"#6BB8B2",tl2:"#7DC8C0",gold:"#D4A84B",gl:"#E5BF5A",bg:"#FAFAF7",wm:"#F5F3EE",card:"#FFF",bdr:"#E8E4DD",txt:"#3A4F57",mut:"#7A8E96",dim:"#A0AEB4",lt:"#C2CDD2",w:"#FFF"},
+  K: {bg:"#FFF8F0",card:"#FFF",accent:"#FF8C5A",purple:"#B07CD8",blue:"#5BC0EB",pink:"#FF6B9D",yellow:"#FFD93D",green:"#6BCB77",orange:"#FFA94D",red:"#FF6B6B",dark:"#4A3728",mid:"#8B7355",dim:"#B8A690",lt:"#DDD0C0",vlt:"#F5EDE3",w:"#FFF",gold:"#FFD700",goldBg:"#FFF8E7"},
+
+  // ═══ 10 VOLWASSEN OEFENINGEN ═══
+  EX: [
+    {id:"buik",name:"Buikademhaling",desc:"Diafragmatisch",icon:"🌿",color:"#6BB8B2",free:true,lvl:"Basis",ph:["Adem in","Adem uit"],dur:[4,6],sci:"Je middenrif stimuleert de nervus vagus — vertelt je lichaam dat het veilig is.",ind:"Universele basis",pts:10},
+    {id:"verlengd",name:"Verlengde Uitademing",desc:"1:2 ratio",icon:"🍃",color:"#5BA66C",free:true,lvl:"Basis",ph:["Adem in","Adem uit..."],dur:[4,8],sci:"Langer uitademen schakelt van fight-or-flight naar rust.",ind:"Stress, angst",pts:10},
+    {id:"zucht",name:"Fysiologische Zucht",desc:"Dubbel in, lang uit",icon:"💨",color:"#7DC8C0",free:true,lvl:"Basis",ph:["Adem in","Nog een keer","Adem uit..."],dur:[3,2,6],sci:"Stanford 2023: effectiever dan meditatie voor stressvermindering.",ind:"Paniek, SOS",pts:10},
+    {id:"box",name:"Box Breathing",desc:"4-4-4-4",icon:"⬜",color:"#4A6670",free:true,lvl:"Basis",ph:["Adem in","Vasthouden","Adem uit","Vasthouden"],dur:[4,4,4,4],sci:"Gelijke verhoudingen brengen zenuwstelsel in balans. Navy SEALs.",ind:"Focus",pts:10},
+    {id:"478",name:"4-7-8 Ademhaling",desc:"Diepe ontspanning",icon:"🌙",color:"#D4A84B",free:false,lvl:"Gemiddeld",ph:["Adem in","Vasthouden","Adem uit"],dur:[4,7,8],sci:"15/19 sec uitadem+vasthouden = diepe parasympathische activatie.",ind:"Slaap",pts:15},
+    {id:"coherent",name:"Coherente Ademhaling",desc:"5-6/min",icon:"🌊",color:"#D4775B",free:false,lvl:"Gemiddeld",ph:["Adem in","Adem uit"],dur:[6,6],sci:"Hart en longen synchroniseren. Maximaliseert HRV.",ind:"Burn-out",pts:20},
+    {id:"nadi",name:"Neusvleugelademhaling",desc:"Links-rechts",icon:"🦋",color:"#E5BF5A",free:false,lvl:"Gemiddeld",ph:["Links in","Rechts uit","Rechts in","Links uit"],dur:[4,4,4,4],sci:"Brengt beide hersenhelften in balans.",ind:"Piekeren",pts:15},
+    {id:"stap",name:"Stapsgewijze Ademhaling",desc:"Trap-adem",icon:"🪜",color:"#3D8C50",free:false,lvl:"Gemiddeld",ph:["Stap 1","Pauze","Stap 2","Pauze","Stap 3","Uit..."],dur:[2,1,2,1,2,7],sci:"Kleine slokjes = gevoel van controle. Trauma-geïnformeerd.",ind:"Trauma",pts:15},
+    {id:"resonantie",name:"Resonantie + Beeld",desc:"Coherent + visualisatie",icon:"🎨",color:"#D4775B",free:false,lvl:"Gevorderd",ph:["Adem in","Adem uit"],dur:[6,6],sci:"Visualisatie activeert emotieregulatiegebieden.",ind:"Somatisering",pts:20},
+    {id:"bodyscan",name:"Lichaamsscan-Adem.",desc:"Per lichaamsdeel",icon:"🧘",color:"#6BB8B2",free:false,lvl:"Gevorderd",ph:["Adem in","Adem uit"],dur:[4,6],sci:"Herstelt interoceptie — kern van MBSR.",ind:"Trauma, pijn",pts:20}
+  ],
+
+  // ═══ 7 KINDEROEFENINGEN ═══
+  KE: [
+    {id:"ballon",name:"Ballonbuik",desc:"Blaas je buik op!",icon:"🎈",color:"#FF8C5A",free:true,ph:["Blaas op!","Laat leeg..."],dur:[3,4],pts:8,story:"Je buik is een grote ballon. In = groter, uit = kleiner!"},
+    {id:"slang",name:"Slangenadem",desc:"Sssss...",icon:"🐍",color:"#6BCB77",free:true,ph:["Snuif!","Sssss..."],dur:[3,6],pts:8,story:"Je bent een slang. Snuif de boslucht op, blaas uit met sssss!"},
+    {id:"beer",name:"Zucht van Beer",desc:"Dubbel snuiven",icon:"🐻",color:"#FFA94D",free:true,ph:["Snuif!","Nog eens!","Zuuucht..."],dur:[2,1,5],pts:8,story:"De beer is moe. Twee keer snuiven, dan een grote zucht!"},
+    {id:"vierkant",name:"Vierkant Tekenen",desc:"Teken met adem!",icon:"✏️",color:"#5BC0EB",free:true,ph:["Omhoog ↑","Rechts →","Omlaag ↓","Links ←"],dur:[3,3,3,3],pts:8,story:"Teken een magisch vierkant!"},
+    {id:"sterren",name:"Sterren Tellen",desc:"Tel de sterren!",icon:"⭐",color:"#FFD93D",free:false,ph:["Tel...","Houd vast!","Blaas uit..."],dur:[3,5,6],pts:12,story:"Het is nacht. Tel sterren terwijl je inademt!"},
+    {id:"golven",name:"Golven op Strand",desc:"Mee met golven!",icon:"🌊",color:"#5BC0EB",free:false,ph:["Golf komt...","Golf gaat..."],dur:[4,4],pts:12,story:"Adem in als de golf komt, uit als hij gaat."},
+    {id:"bloem",name:"Bloem & Kaars",desc:"Ruik en blaas!",icon:"🌸",color:"#FF6B9D",free:true,ph:["Ruik...","Blaas..."],dur:[3,5],pts:8,story:"Ruik de bloem, blaas de kaars uit!"}
+  ],
+
+  // ═══ TRAJECTEN ═══
+  TRAJ: [
+    {id:"7d",name:"Stressvrij Starten",days:7,cat:"Stress",lvl:"Beginner",color:"#6BB8B2",free:true,desc:"Een week basisoefeningen.",icon:"🌱"},
+    {id:"30d",name:"30 Dagen Innerlijke Rust",days:30,cat:"Stress",lvl:"Beg.→Gem.",color:"#5BA66C",free:false,desc:"Van basis naar gevorderd.",icon:"🌿"},
+    {id:"30a",name:"Angst & Paniek Meester",days:30,cat:"Angst",lvl:"Beg.→Gem.",color:"#D4775B",free:false,desc:"Paniek beheersen.",icon:"🛡️"},
+    {id:"45b",name:"Burn-out Herstel",days:45,cat:"Burn-out",lvl:"Gem.→Gev.",color:"#D4A84B",free:false,desc:"Coherente ademhaling.",icon:"☀️"},
+    {id:"30t",name:"Trauma & Veerkracht",days:30,cat:"Trauma",lvl:"Gem.→Gev.",color:"#3D8C50",free:false,desc:"Trauma-geïnformeerd.",icon:"🌳"},
+    {id:"30s",name:"Slaap Beter",days:30,cat:"Slaap",lvl:"Beg.→Gem.",color:"#7DC8C0",free:false,desc:"4-7-8 voor slaap.",icon:"🌙"},
+    {id:"30f",name:"Focus & Helderheid",days:30,cat:"Focus",lvl:"Beginner",color:"#4A6670",free:false,desc:"Box breathing.",icon:"🎯"}
+  ],
+
+  // ═══ 30-DAGEN DETAIL ═══
+  T30: [
+    {d:1,e:"buik",t:"Kennismaking",du:5,x:"💬"},{d:2,e:"buik",t:"Lichaam verbinden",du:5,x:"🔬"},
+    {d:3,e:"verlengd",t:"Uitademen",du:5,x:"💬"},{d:4,e:"verlengd",t:"Spanning loslaten",du:7,x:"💪"},
+    {d:5,e:"zucht",t:"SOS-techniek",du:5,x:"🏋️"},{d:6,e:null,t:"Rustdag",du:0,x:"🤔"},
+    {d:7,e:"box",t:"Focus",du:5,x:"💬"},{d:8,e:"buik",t:"Verdieping",du:7,x:"🔬"},
+    {d:9,e:"zucht",t:"SOS verdiepen",du:5,x:"💪"},{d:10,e:"box",t:"Ritme",du:7,x:"💬"},
+    {d:11,e:"478",t:"Ontspanning",du:5,x:"🌙"},{d:12,e:"coherent",t:"Ritme vinden",du:10,x:"⏱️"},
+    {d:13,e:null,t:"Rustdag",du:0,x:"🤔"},{d:14,e:"verlengd",t:"AI feedback",du:10,x:"🤖"},
+    {d:15,e:"nadi",t:"Nieuwe techniek",du:7,x:"🔬"}
+  ],
+
+  // ═══ AFFIRMATIES ═══
+  AFF: ["Ik geef mezelf toestemming om te vertragen.","Mijn adem is mijn anker.","Ik ben sterker dan mijn angst.","Elke uitademing brengt meer rust.","Ik kies ervoor vriendelijk te zijn voor mezelf.","Mijn lichaam weet hoe het moet herstellen.","Ik hoef niet alles op te lossen.","Ik verdien rust.","Elke ademhaling is een nieuw begin.","Ik vertrouw op mijn veerkracht."],
+
+  // ═══ LEVELS (VOLWASSEN) ═══
+  LEVELS: [
+    {min:0,name:"Beginner",icon:"🌱",color:"#6BB8B2"},
+    {min:60,name:"Ontdekker",icon:"🌿",color:"#5BA66C"},
+    {min:180,name:"Beoefenaar",icon:"🌳",color:"#3D8C50"},
+    {min:420,name:"Gevorderd",icon:"🏔️",color:"#D4775B"},
+    {min:900,name:"Meester",icon:"✦",color:"#D4A84B"}
+  ],
+
+  // ═══ BRIEVEN ═══
+  LETTERS: [
+    {id:"l1",month:"Februari 2026",date:"28 feb",preview:"18 sessies, streak 12d...",body:["Lieve Sam,","","Wat een mooie maand! 18 sessies en een streak van 12 dagen.","","Je favoriete oefening was Box Breathing.","","💡 Tip: probeer Coherente Ademhaling voor diepere ontspanning.","","Met warme groet,","Je HUXI-assistent 🌿"]},
+    {id:"l2",month:"Januari 2026",date:"31 jan",preview:"Eerste maand! 12 sessies...",body:["Lieve Sam,","","Je eerste maand met HUXI! 12 sessies en de basis gelegd.","","💡 Tip: verken de Fysiologische Zucht als SOS.","","Met warme groet,","Je HUXI-assistent 🌿"]}
+  ],
+
+  // ═══ OUDER-DASHBOARD ═══
+  KID_MON: {name:"Sam Jr.",streak:7,totalSessions:23,points:185,sessions:[
+    {day:"Ma",ex:"Ballonbuik",min:3,mb:3,ma:4,pts:8},{day:"Di",ex:"Slangenadem",min:2,mb:2,ma:4,pts:8},
+    {day:"Wo",ex:"Vierkant",min:3,mb:4,ma:5,pts:8},{day:"Do",ex:"Ballonbuik",min:5,mb:1,ma:3,pts:16},
+    {day:"Vr",ex:"Bloem&Kaars",min:2,mb:3,ma:5,pts:8},{day:"Za",ex:"Beer",min:3,mb:4,ma:5,pts:8}
+  ]},
+  ME: {1:"😢",2:"😟",3:"😐",4:"😊",5:"😄"},
+
+  // ═══ MOODS (KIND) ═══
+  MOODS: [
+    {id:1,emoji:"😢",label:"Verdrietig",color:"#5BC0EB"},{id:2,emoji:"😟",label:"Niet zo goed",color:"#B07CD8"},
+    {id:3,emoji:"😐",label:"Gewoon",color:"#FFD93D"},{id:4,emoji:"😊",label:"Goed",color:"#FFA94D"},
+    {id:5,emoji:"😄",label:"Super!",color:"#6BCB77"}
+  ],
+
+  // ═══ SHOP (KIND) ═══
+  SHOP: {
+    hoeden:[{id:"h_geen",name:"Geen",cost:0,icon:"—"},{id:"h_kroon",name:"Kroon",cost:100,icon:"👑"},{id:"h_tover",name:"Tovenaar",cost:80,icon:"🧙"},{id:"h_bloem",name:"Bloemen",cost:50,icon:"🌺"},{id:"h_band",name:"Hoofdband",cost:30,icon:"🎀"},{id:"h_pet",name:"Pet",cost:40,icon:"🧢"},{id:"h_piraat",name:"Piraat",cost:90,icon:"🏴‍☠️"},{id:"h_ster",name:"Sterrenhoed",cost:120,icon:"🌟"}],
+    kleding:[{id:"c_basis",name:"T-shirt",cost:0,icon:"👕",clr:"#5BC0EB"},{id:"c_held",name:"Superheld",cost:150,icon:"🦸",clr:"#FF6B6B"},{id:"c_sport",name:"Sport",cost:60,icon:"⚽",clr:"#6BCB77"},{id:"c_pj",name:"Pyjama",cost:40,icon:"🌙",clr:"#B07CD8"},{id:"c_jurk",name:"Feest",cost:90,icon:"👗",clr:"#FF6B9D"},{id:"c_astro",name:"Astronaut",cost:200,icon:"🚀",clr:"#95A5A6"}],
+    huisdieren:[{id:"p_geen",name:"Geen",cost:0,icon:"—"},{id:"p_kat",name:"Kat",cost:120,icon:"🐱"},{id:"p_hond",name:"Hond",cost:120,icon:"🐶"},{id:"p_konijn",name:"Konijn",cost:80,icon:"🐰"},{id:"p_vogel",name:"Vogel",cost:60,icon:"🐦"},{id:"p_draak",name:"Draak",cost:250,icon:"🐉"},{id:"p_eenhoorn",name:"Eenhoorn",cost:300,icon:"🦄"}],
+    moves:[{id:"mv_stil",name:"Stil staan",cost:0,icon:"🧍",anim:"none"},{id:"mv_dans",name:"Dansje",cost:70,icon:"💃",anim:"dance 1s ease-in-out infinite"},{id:"mv_zwaai",name:"Zwaaien",cost:40,icon:"👋",anim:"wave2 .8s ease-in-out infinite"},{id:"mv_spring",name:"Springen",cost:50,icon:"🦘",anim:"bounce .8s ease-in-out infinite"},{id:"mv_medit",name:"Mediteren",cost:80,icon:"🧘",anim:"breathe 2.5s ease-in-out infinite"},{id:"mv_draai",name:"Draaien",cost:60,icon:"🌀",anim:"spin 2s linear infinite"},{id:"mv_zweef",name:"Zweven",cost:100,icon:"✨",anim:"float 2s ease-in-out infinite"}]
+  },
+  SKINS: ["#FFDBB4","#E8B88A","#C68E5B","#8D5524","#6B3A1F"],
+
+  // ═══ WEEK DATA ═══
+  WEEK: [{d:"Ma",v:8},{d:"Di",v:5},{d:"Wo",v:12},{d:"Do",v:10},{d:"Vr",v:7},{d:"Za",v:15},{d:"Zo",v:3}]
+};
